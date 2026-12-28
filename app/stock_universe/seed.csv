@@ -1,0 +1,196 @@
+name_zh,name_en,primary_market,industry,ticker_symbol,ticker_market,ticker_exchange,alias1,alias2,alias3
+腾讯控股,Tencent Holdings,HK,互联网,0700.HK,HK,SEHK,腾讯,Tencent,0700
+阿里巴巴,Alibaba Group,US,电商,BABA,US,NYSE,阿里巴巴,Alibaba,9988
+京东,JD.com,US,电商,JD,US,NASDAQ,京东,JD
+美团,Meituan,HK,互联网,3690.HK,HK,SEHK,美团,Meituan,3690
+拼多多,PDD Holdings,US,电商,PDD,US,NASDAQ,拼多多,PDD
+小米集团,Xiaomi,CN,消费电子,1810.HK,HK,SEHK,小米,Xiaomi,1810
+快手,Kuaishou,HK,互联网,1024.HK,HK,SEHK,快手,Kuaishou,1024
+百度,Baidu,US,互联网,BIDU,US,NASDAQ,百度,Baidu,9888
+网易,NetEase,US,互联网,NTES,US,NASDAQ,网易,NetEase,9999
+理想汽车,Li Auto,US,新能源汽车,LI,US,NASDAQ,理想,Li Auto,2015
+蔚来,NIO,US,新能源汽车,NIO,US,NASDAQ,蔚来,NIO,9866
+小鹏汽车,Xpeng,US,新能源汽车,XPEV,US,NASDAQ,小鹏,Xpeng,9868
+比亚迪,BYD,HK,新能源汽车,1211.HK,HK,SEHK,比亚迪,BYD,比亚迪股份
+比亚迪A,BYD CN,CN,新能源汽车,002594.SZ,CN,SZSE,比亚迪A,比亚迪股份A
+宁德时代,CATL,CN,电池,300750.SZ,CN,SZSE,宁德时代,CATL,宁王
+贵州茅台,Kweichow Moutai,CN,白酒,600519.SH,CN,SSE,茅台,贵州茅台,Moutai
+五粮液,Wuliangye,CN,白酒,000858.SZ,CN,SZSE,五粮液,Wuliangye
+招商银行,China Merchants Bank,CN,银行,600036.SH,CN,SSE,招行,招商银行,CMB
+工商银行,ICBC,CN,银行,601398.SH,CN,SSE,工商银行,ICBC,工行
+建设银行,CCB,CN,银行,601939.SH,CN,SSE,建设银行,CCB,建行
+中国平安,Ping An Insurance,HK,保险,2318.HK,HK,SEHK,中国平安,平安,Ping An
+平安A,Ping An CN,CN,保险,601318.SH,CN,SSE,平安A,中国平安A
+友邦保险,AIA Group,HK,保险,1299.HK,HK,SEHK,友邦,友邦保险,AIA
+汇丰控股,HSBC,HK,银行,0005.HK,HK,SEHK,汇丰,汇丰控股,HSBC
+中国移动,China Mobile,HK,通信设备,0941.HK,HK,SEHK,中国移动,中移动,China Mobile
+中国石油,PetroChina,HK,石油石化,0857.HK,HK,SEHK,中石油,中国石油,PetroChina
+中国石化,Sinopec,HK,石油石化,0386.HK,HK,SEHK,中石化,中国石化,Sinopec
+中国海洋石油,CNOOC,HK,石油石化,0883.HK,HK,SEHK,中海油,中国海洋石油,CNOOC
+中芯国际,SMIC,HK,半导体,0981.HK,HK,SEHK,中芯国际,SMIC,中芯
+中芯国际A,SMIC CN,CN,半导体,688981.SH,CN,SSE,中芯国际A,中芯国际(科创)
+台积电,TSMC,US,半导体,TSM,US,NYSE,台积电,TSMC
+苹果,Apple,US,消费电子,AAPL,US,NASDAQ,苹果,Apple
+微软,Microsoft,US,软件,MSFT,US,NASDAQ,微软,Microsoft
+英伟达,NVIDIA,US,半导体,NVDA,US,NASDAQ,英伟达,NVIDIA
+谷歌,Alphabet,US,互联网,GOOGL,US,NASDAQ,谷歌,Google,Alphabet
+亚马逊,Amazon,US,电商,AMZN,US,NASDAQ,亚马逊,Amazon
+特斯拉,Tesla,US,新能源汽车,TSLA,US,NASDAQ,特斯拉,Tesla
+Meta,Meta Platforms,US,互联网,META,US,NASDAQ,Meta,Facebook
+博通,Broadcom,US,半导体,AVGO,US,NASDAQ,博通,Broadcom
+AMD,Advanced Micro Devices,US,半导体,AMD,US,NASDAQ,AMD,超威半导体
+高通,Qualcomm,US,半导体,QCOM,US,NASDAQ,高通,Qualcomm
+甲骨文,Oracle,US,软件,ORCL,US,NYSE,甲骨文,Oracle
+Adobe,Adobe,US,软件,ADBE,US,NASDAQ,Adobe,奥多比
+salesforce,Salesforce,US,软件,CRM,US,NYSE,Salesforce,赛富时
+台积电ADR,TSMC ADR,US,半导体,TSM,US,NYSE,台积电ADR
+中概互联ETF,KraneShares CSI China Internet,US,互联网,KWEB,US,NYSE,中概互联,KWEB
+恒生科技ETF,HS Tech ETF,HK,市场大盘,3033.HK,HK,SEHK,恒生科技ETF
+华夏恒生科技ETF,ChinaAMC HS Tech ETF,HK,市场大盘,3088.HK,HK,SEHK,恒生科技
+沪深300ETF,CSI 300 ETF,CN,市场大盘,510300.SH,CN,SSE,沪深300ETF,沪深300
+美团A,Meituan CN,CN,互联网,03690.HK,HK,SEHK,美团A
+中国银行,Bank of China,CN,银行,601988.SH,CN,SSE,中国银行,BOC,中行
+农业银行,Agricultural Bank of China,CN,银行,601288.SH,CN,SSE,农业银行,农行,ABC
+交通银行,Bank of Communications,CN,银行,601328.SH,CN,SSE,交通银行,交行
+邮储银行,Postal Savings Bank,CN,银行,601658.SH,CN,SSE,邮储银行,邮储
+兴业银行,Industrial Bank,CN,银行,601166.SH,CN,SSE,兴业银行
+民生银行,China Minsheng Bank,CN,银行,600016.SH,CN,SSE,民生银行,民生
+宁波银行,Bank of Ningbo,CN,银行,002142.SZ,CN,SZSE,宁波银行,宁行
+中国太保,CPIC,HK,保险,2601.HK,HK,SEHK,中国太保,太保,CPIC
+中国人寿,China Life,HK,保险,2628.HK,HK,SEHK,中国人寿,人寿
+中国平安A2,Ping An A2,CN,保险,601318.SH,CN,SSE,中国平安A股
+新华保险,New China Life,HK,保险,1336.HK,HK,SEHK,新华保险
+中国人保,PICC,HK,保险,1339.HK,HK,SEHK,中国人保,人保
+港交所,HKEX,HK,证券,0388.HK,HK,SEHK,港交所,HKEX
+中信证券,CITIC Securities,CN,证券,600030.SH,CN,SSE,中信证券,中信
+中金公司,CICC,HK,证券,3908.HK,HK,SEHK,中金公司,中金,CICC
+华泰证券,Huatai Securities,CN,证券,601688.SH,CN,SSE,华泰证券,华泰
+东方财富证券,East Money Securities,CN,证券,300059.SZ,CN,SZSE,东方财富
+万科A,China Vanke,CN,地产,000002.SZ,CN,SZSE,万科,万科A,Vanke
+保利发展,Poly Developments,CN,地产,600048.SH,CN,SSE,保利,保利发展,Poly
+中国恒大,China Evergrande,HK,地产,3333.HK,HK,SEHK,恒大,中国恒大
+碧桂园,Country Garden,HK,地产,2007.HK,HK,SEHK,碧桂园,Country Garden
+华润置地,China Resources Land,HK,地产,1109.HK,HK,SEHK,华润置地,华润
+龙湖集团,Longfor Group,HK,地产,0960.HK,HK,SEHK,龙湖,龙湖集团,Longfor
+伊利股份,Inner Mongolia Yili,CN,食品饮料,600887.SH,CN,SSE,伊利,伊利股份,Yili
+海天味业,Foshan Haitian,CN,食品饮料,603288.SH,CN,SSE,海天,海天味业
+双汇发展,Shuanghui,CN,食品饮料,000895.SZ,CN,SZSE,双汇,双汇发展
+农夫山泉,Nongfu Spring,HK,食品饮料,9633.HK,HK,SEHK,农夫山泉,农夫
+康师傅,Tingyi,HK,食品饮料,0322.HK,HK,SEHK,康师傅
+恒瑞医药,Hengrui Medicine,CN,医药,600276.SH,CN,SSE,恒瑞,恒瑞医药
+迈瑞医疗,Mindray,CN,医疗器械,300760.SZ,CN,SZSE,迈瑞,迈瑞医疗,Mindray
+药明康德,WuXi AppTec,CN,医药,603259.SH,CN,SSE,药明康德,药明
+片仔癀,Pien Tze Huang,CN,医药,600436.SH,CN,SSE,片仔癀
+云南白药,Yunnan Baiyao,CN,医药,000538.SZ,CN,SZSE,云南白药,白药
+爱尔眼科,Aier Eye,CN,医疗服务,300015.SZ,CN,SZSE,爱尔眼科,爱尔
+通策医疗,Tongce Medical,CN,医疗服务,600763.SH,CN,SSE,通策医疗
+长春高新,Changchun High-tech,CN,医药,000661.SZ,CN,SZSE,长春高新
+智飞生物,Zhifei Bio,CN,医药,300122.SZ,CN,SZSE,智飞生物,智飞
+复星医药,Fosun Pharma,HK,医药,2196.HK,HK,SEHK,复星医药,复星
+百济神州,BeiGene,US,创新药,ONC,US,NASDAQ,百济神州,BeiGene,6160
+信达生物,Innovent Biologics,HK,创新药,1801.HK,HK,SEHK,信达生物,信达
+药明生物,WuXi Biologics,HK,创新药,2269.HK,HK,SEHK,药明生物,药明生物
+石药集团,CSPC Pharma,HK,医药,1093.HK,HK,SEHK,石药,石药集团
+中国生物制药,Sino Biopharm,HK,医药,1177.HK,HK,SEHK,中生制药,中国生物制药
+吉利汽车,Geely Auto,HK,汽车零部件,0175.HK,HK,SEHK,吉利,吉利汽车,Geely
+长城汽车,Great Wall Motor,HK,汽车零部件,2333.HK,HK,SEHK,长城,长城汽车
+长安汽车,Changan Auto,CN,汽车零部件,000625.SZ,CN,SZSE,长安汽车,长安
+上汽集团,SAIC Motor,CN,汽车零部件,600104.SH,CN,SSE,上汽,上汽集团
+广汽集团,GAC Group,CN,汽车零部件,601238.SH,CN,SSE,广汽,广汽集团
+华为,Huawei,CN,通信设备,,,,华为,Huawei
+中兴通讯,ZTE,CN,通信设备,000063.SZ,CN,SZSE,中兴,中兴通讯,ZTE
+工业富联,Foxconn Industrial,CN,消费电子,601138.SH,CN,SSE,工业富联,富联
+立讯精密,Luxshare,CN,消费电子,002475.SZ,CN,SZSE,立讯,立讯精密,Luxshare
+京东方,BOE,CN,消费电子,000725.SZ,CN,SZSE,京东方,BOE
+TCL科技,TCL Technology,CN,消费电子,000100.SZ,CN,SZSE,TCL,TCL科技
+海康威视,Hikvision,CN,软件,002415.SZ,CN,SZSE,海康,海康威视,Hikvision
+大华股份,Dahua,CN,软件,002236.SZ,CN,SZSE,大华,大华股份
+科大讯飞,iFlytek,CN,人工智能,002230.SZ,CN,SZSE,科大讯飞,讯飞
+紫光股份,Unisplendour,CN,软件,000938.SZ,CN,SZSE,紫光,紫光股份
+浪潮信息,Inspur,CN,人工智能,000977.SZ,CN,SZSE,浪潮,浪潮信息,Inspur
+寒武纪,Cambricon,CN,人工智能,688256.SH,CN,SSE,寒武纪,Cambricon
+中科曙光,Sugon,CN,人工智能,603019.SH,CN,SSE,中科曙光,曙光
+澜起科技,Montage,CN,半导体,688008.SH,CN,SSE,澜起,澜起科技
+兆易创新,GigaDevice,CN,半导体,603986.SH,CN,SSE,兆易,兆易创新
+韦尔股份,Will Semiconductor,CN,半导体,603501.SH,CN,SSE,韦尔,韦尔股份
+北方华创,Naura,CN,半导体,002371.SZ,CN,SZSE,北方华创,华创
+长江存储,YMTC,CN,半导体,,,,长江存储,YMTC
+地平线,Horizon Robotics,HK,半导体,9660.HK,HK,SEHK,地平线,Horizon
+商汤科技,SenseTime,HK,人工智能,0020.HK,HK,SEHK,商汤,SenseTime
+寒武纪A,Cambricon A,CN,人工智能,688256.SH,CN,SSE,寒武纪A
+汇川技术,Inovance,CN,工业自动化,300124.SZ,CN,SZSE,汇川,汇川技术,Inovance
+三一重工,SANY,CN,工程机械,600031.SH,CN,SSE,三一,三一重工,SANY
+中国中车,CRRC,CN,机械,601766.SH,CN,SSE,中国中车,中车,CRRC
+中国船舶,CSSC,CN,机械,600150.SH,CN,SSE,中国船舶,船舶
+潍柴动力,Weichai Power,CN,机械,000338.SZ,CN,SZSE,潍柴,潍柴动力
+格力电器,Gree Electric,CN,家电,000651.SZ,CN,SZSE,格力,格力电器,Gree
+美的集团,Midea Group,CN,家电,000333.SZ,CN,SZSE,美的,美的集团,Midea
+海尔智家,Haier Smart Home,CN,家电,600690.SH,CN,SSE,海尔,海尔智家,Haier
+苏泊尔,Supor,CN,家电,002032.SZ,CN,SZSE,苏泊尔
+老板电器,Robam,CN,家电,002508.SZ,CN,SZSE,老板电器
+永辉超市,Yonghui,CN,零售,601933.SH,CN,SSE,永辉,永辉超市
+王府井,Wangfujing,CN,零售,600859.SH,CN,SZSE,王府井
+中国中免,China Tourism Group,CN,零售,601888.SH,CN,SSE,中免,中国中免,中免集团
+顺丰控股,SF Holding,CN,物流,002352.SZ,CN,SZSE,顺丰,顺丰控股,SF
+京东物流,JD Logistics,HK,物流,2618.HK,HK,SEHK,京东物流
+中国国航,Air China,CN,航空,601111.SH,CN,SSE,国航,中国国航
+东方航空,China Eastern,CN,航空,600115.SH,CN,SSE,东航,东方航空
+南方航空,China Southern,CN,航空,600029.SH,CN,SSE,南航,南方航空
+春秋航空,Spring Airlines,CN,航空,601021.SH,CN,SSE,春秋航空,春秋
+中国神华,China Shenhua,CN,煤炭,601088.SH,CN,SSE,神华,中国神华,Shenhua
+中国煤业,China Coal,CN,煤炭,601898.SH,CN,SSE,中国煤业
+兖矿能源,Yankuang Energy,CN,煤炭,600188.SH,CN,SSE,兖矿,兖矿能源
+陕西煤业,Shaanxi Coal,CN,煤炭,601225.SH,CN,SSE,陕煤,陕西煤业
+中国铝业,Chinalco,CN,有色金属,601600.SH,CN,SSE,中国铝业,中铝
+紫金矿业,Zijin Mining,CN,有色金属,601899.SH,CN,SSE,紫金,紫金矿业,Zijin
+洛阳钼业,CMOC,CN,有色金属,603993.SH,CN,SSE,洛钼,洛阳钼业
+天齐锂业,Tianqi Lithium,CN,有色金属,002466.SZ,CN,SZSE,天齐,天齐锂业
+赣锋锂业,Ganfeng Lithium,CN,有色金属,002460.SZ,CN,SZSE,赣锋,赣锋锂业
+宝钢股份,Baosteel,CN,钢铁,600019.SH,CN,SSE,宝钢,宝钢股份,Baosteel
+鞍钢股份,Ansteel,CN,钢铁,000898.SZ,CN,SZSE,鞍钢
+万华化学,Wanhua Chemical,CN,化工,600309.SH,CN,SSE,万华,万华化学
+中国巨石,China Jushi,CN,化工,600176.SH,CN,SSE,中国巨石,巨石
+恒力石化,Hengli Petrochemical,CN,化工,600346.SH,CN,SSE,恒力,恒力石化
+荣盛石化,Rongsheng,CN,化工,002493.SZ,CN,SZSE,荣盛,荣盛石化
+中国核电,China Nuclear Power,CN,电力,601985.SH,CN,SSE,中国核电
+长江电力,China Yangtze Power,CN,电力,600900.SH,CN,SSE,长江电力,长电
+华能国际,Huaneng Power,CN,电力,600011.SH,CN,SSE,华能,华能国际
+国电南瑞,NARI,CN,电网设备,600406.SH,CN,SSE,国电南瑞,南瑞
+许继电气,XJ Electric,CN,电网设备,000400.SZ,CN,SZSE,许继,许继电气
+隆基绿能,LONGi,CN,光伏,601012.SH,CN,SSE,隆基,隆基绿能,LONGi
+通威股份,Tongwei,CN,光伏,600438.SH,CN,SSE,通威,通威股份,Tongwei
+阳光电源,Sungrow,CN,光伏,300274.SZ,CN,SZSE,阳光电源,阳光
+晶澳科技,JA Solar,CN,光伏,002459.SZ,CN,SZSE,晶澳,晶澳科技
+天合光能,Trina Solar,CN,光伏,688599.SH,CN,SSE,天合,天合光能,Trina
+金风科技,Goldwind,CN,风电,002202.SZ,CN,SZSE,金风,金风科技,Goldwind
+明阳智能,Mingyang,CN,风电,601615.SH,CN,SSE,明阳,明阳智能
+远景能源,Envision,CN,风电,,,,远景能源,Envision
+亿纬锂能,EVE Energy,CN,电池,300014.SZ,CN,SZSE,亿纬,亿纬锂能
+国轩高科,Gotion,CN,电池,002074.SZ,CN,SZSE,国轩,国轩高科
+德赛电池,Desay,CN,电池,000049.SZ,CN,SZSE,德赛电池
+恩捷股份,SEMCORP,CN,电池,002812.SZ,CN,SZSE,恩捷,恩捷股份
+中国石油A,PetroChina A,CN,石油石化,601857.SH,CN,SSE,中国石油A股
+中国石化A,Sinopec A,CN,石油石化,600028.SH,CN,SSE,中国石化A股
+中国海油A,CNOOC A,CN,石油石化,600938.SH,CN,SSE,中国海油A股
+紫光国微,Unigroup Guowei,CN,半导体,002049.SZ,CN,SZSE,紫光国微
+汇顶科技,Goodix,CN,半导体,603160.SH,CN,SSE,汇顶,汇顶科技
+卓胜微,Maxscend,CN,半导体,300782.SZ,CN,SZSE,卓胜微
+中微公司,AMEC,CN,半导体,688012.SH,CN,SSE,中微,中微公司,AMEC
+沪硅产业,NSIG,CN,半导体,688126.SH,CN,SSE,沪硅,沪硅产业
+宁德时代A2,CATL A2,CN,电池,300750.SZ,CN,SZSE,宁德时代A股
+蜂巢能源,Svolt,CN,电池,,,,蜂巢能源,Svolt
+欣旺达,Sunwoda,CN,电池,300207.SZ,CN,SZSE,欣旺达
+天赐材料,Tinci,CN,电池,002709.SZ,CN,SZSE,天赐,天赐材料
+当升科技,Easpring,CN,电池,300073.SZ,CN,SZSE,当升,当升科技
+新宙邦,Capchem,CN,电池,300037.SZ,CN,SZSE,新宙邦
+比亚迪电子,BYD Electronic,HK,消费电子,0285.HK,HK,SEHK,比亚迪电子
+舜宇光学,Sunny Optical,HK,消费电子,2382.HK,HK,SEHK,舜宇,舜宇光学
+瑞声科技,AAC Tech,HK,消费电子,2018.HK,HK,SEHK,瑞声,瑞声科技,AAC
+高伟电子,Cowell,HK,消费电子,1415.HK,HK,SEHK,高伟电子
+港股科技50ETF,HS Tech 50 ETF,HK,市场大盘,3077.HK,HK,SEHK,港股科技50
+纳斯达克100ETF,QQQ,US,市场大盘,QQQ,US,NASDAQ,纳指100,QQQ
+标普500ETF,SPY,US,市场大盘,SPY,US,NYSEAMEX,标普500,SPY
+特斯拉A,Tesla A,US,新能源汽车,TSLA,US,NASDAQ,特斯拉A
+英伟达A,NVIDIA A,US,半导体,NVDA,US,NASDAQ,英伟达A
+微软A,Microsoft A,US,软件,MSFT,US,NASDAQ,微软A
+苹果A,Apple A,US,消费电子,AAPL,US,NASDAQ,苹果A

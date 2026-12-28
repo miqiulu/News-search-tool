@@ -1,0 +1,56 @@
+# Public example configuration. Copy this file to config.yaml for local use.
+# Keep personal watchlists and environment-specific settings in ignored config.yaml.
+database:
+  path: ./data/news.db
+collectors:
+  max_concurrency: 3
+  eastmoney:
+    enabled: true
+    interval_seconds: 90
+    page_size: 50
+  sina:
+    enabled: true
+    interval_seconds: 180
+    num: 50
+  google_news:
+    enabled: true
+    interval_seconds: 300
+    queries:
+    - 财经
+    - 港股 上市公司
+    - 美股
+    - A股
+    - hong kong stock
+    - us stocks market
+    per_stock_queries: false
+    max_queries_per_run: 20
+    request_gap_seconds: 0.25
+    query_concurrency: 4
+ai:
+  enabled: true
+  background_analysis: true
+  provider: chatanywhere
+  model: gpt-4o-mini
+  base_url: https://api.chatanywhere.tech/v1
+  batch_max_items: 20
+  request_concurrency: 2
+  request_retries: 2
+  summary_max_tokens: 8000
+  summary_continuation_rounds: 2
+  prompt_version: v1
+  morning_summary_time: 09:00
+  midday_summary_time: '13:00'
+  evening_summary_time: '23:59'
+  timezone: Asia/Shanghai
+  fallback_enabled: true
+  fallback_model: nvidia/nemotron-3-super-120b-a12b:free
+  fallback_base_url: https://openrouter.ai/api/v1
+scheduler:
+  enabled: true
+notifiers:
+  serverchan:
+    enabled: false
+  telegram:
+    enabled: false
+  email:
+    enabled: false

@@ -1,0 +1,36 @@
+# Local credentials and configuration
+.env*
+!.env.example
+config.yaml
+config.local.yaml
+
+# Python environments and generated files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Test and static-analysis output
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Local databases, logs, and operating-system metadata
+data/*.db
+data/*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.log
+.DS_Store
+
+# Local agent/editor state
+.agent/
+.claude/
