@@ -5,6 +5,7 @@ import asyncio
 import logging
 import inspect
 
+from .client import background_analysis_mode
 from .pipeline import run_analysis_batch
 
 logger = logging.getLogger(__name__)
@@ -31,6 +32,8 @@ async def _run_until_empty(today_first: bool = False, include_failed: bool = Tru
 def start_background_analysis(today_first: bool = False, include_failed: bool = True) -> bool:
     """Start one worker if none is active. Return whether a new task started."""
     global _task
+    if background_analysis_mode() != "ready":
+        return False
     if _task is not None and not _task.done():
         return False
     _task = asyncio.create_task(

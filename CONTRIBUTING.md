@@ -12,6 +12,18 @@ python3 -m venv .venv
 
 测试应使用临时数据库和替身服务，不应要求个人 API key，也不应在测试中主动调用新闻源或模型供应商。涉及日期窗口、去重和保留期的修改请补充边界测试。
 
+### 网页与容器回归
+
+从没有个人配置的干净副本运行。网页测试使用临时数据库、仅监听本机的测试服务器和模拟结果。Playwright 及其浏览器仅在执行网页测试时需要。
+
+```bash
+.venv/bin/python -m pip install playwright
+.venv/bin/python -m playwright install --only-shell chromium
+.venv/bin/python -m pytest tests/browser_smoke.py -q
+```
+
+Windows PowerShell 将解释器替换为 `.\.venv\Scripts\python.exe`。CI 在 Linux 与 Windows 运行常规测试，还在 Linux 运行网页测试、构建 Docker 镜像、挂载关闭调度和 AI 的配置并检查服务。不要用个人数据库或付费密钥运行测试。
+
 ## 提交改动
 
 1. 先搜索已有 issue，避免重复讨论。
@@ -41,6 +53,18 @@ python3 -m venv .venv
 ```
 
 Tests should use temporary databases and stubbed services. They should not require personal API keys or intentionally contact news and model providers. Changes to date windows, deduplication, or retention should include boundary tests.
+
+### Browser and container checks
+
+Use a clean checkout without personal configuration. The optional [Playwright](https://playwright.dev/python/docs/ci) checks use Chromium, a loopback server, temporary data and stubbed results.
+
+```bash
+.venv/bin/python -m pip install playwright
+.venv/bin/python -m playwright install --only-shell chromium
+.venv/bin/python -m pytest tests/browser_smoke.py -q
+```
+
+CI runs the standard suite on Linux and Windows. Linux also runs browser checks, builds the Docker image, starts Compose with scheduled jobs and AI disabled, and checks the application and its status endpoint.
 
 ## Pull requests
 

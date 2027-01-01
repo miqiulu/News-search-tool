@@ -72,7 +72,7 @@ class PrivateAccessMiddleware(BaseHTTPMiddleware):
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # 启动只初始化服务；页面打开时通过 /api/collect 触发一次采集。
+    # 启用调度时，采集任务在服务启动后立即运行。打开网页只读取状态。
     db.init_db()
     import_seed()
     start_scheduler()

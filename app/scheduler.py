@@ -12,8 +12,9 @@ from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 
 from . import db
-from .config import settings
+from .config import secrets, settings
 from .collectors import COLLECTORS, CollectResult
+from .collectors.base import collection_outcome
 from .date_utils import day_bounds, local_now
 
 logger = logging.getLogger(__name__)
@@ -28,42 +29,33 @@ def _parse_hm(value: str) -> tuple[int, int]:
     return hour, minute
 
 
-def _summary_job(kind: str, group_name: str, start: dt.datetime, end: dt.datetime) -> None:
-    import asyncio
+async def _summary_job(kind: str, group_name: str, start: dt.datetime, end: dt.datetime) -> None:
+    from .analyzer.summarizer import generate_daily_summary
+    from .api import publish
 
-    async def run() -> None:
-        from .analyzer.summarizer import generate_daily_summary
-
-        try:
-            await generate_daily_summary(start, end, kind, group_name)
-            from .api import publish
-            publish("summary", {"kind": kind, "group_name": group_name})
-        except Exception:
-            logger.exception("简报生成异常: %s", group_name)
-
-    asyncio.create_task(run())
+    await generate_daily_summary(start, end, kind, group_name)
+    publish("summary", {"kind": kind, "group_name": group_name})
 
 
-def _run_morning_summary() -> None:
+async def _run_morning_summary() -> None:
     now = local_now()
     previous = (now.date() - dt.timedelta(days=1)).isoformat()
-    start, _ = day_bounds(previous)
-    end = start + dt.timedelta(days=1)
-    _summary_job("daily", "昨日财经总结", start, end)
+    start, end = day_bounds(previous)
+    await _summary_job("daily", "昨日财经总结", start, end)
 
 
-def _run_midday_summary() -> None:
+async def _run_midday_summary() -> None:
     today = local_now().date().isoformat()
     start, _ = day_bounds(today)
     # 固定到 13:00，保证重复执行命中同一个时间窗口并覆盖旧简报。
     end = start + dt.timedelta(hours=13)
-    _summary_job("intraday", "今日午间总结", start, end)
+    await _summary_job("intraday", "今日午间总结", start, end)
 
 
-def _run_evening_summary() -> None:
+async def _run_evening_summary() -> None:
     today = local_now().date().isoformat()
-    start, _ = day_bounds(today)
-    _summary_job("evening", "今日晚间总结", start + dt.timedelta(hours=13), start + dt.timedelta(days=1))
+    start, end = day_bounds(today)
+    await _summary_job("evening", "今日晚间总结", start + dt.timedelta(hours=13), end)
 
 
 def start_scheduler() -> AsyncIOScheduler:
@@ -94,7 +86,7 @@ def start_scheduler() -> AsyncIOScheduler:
             )
             _auto_jobs[name] = job
 
-    if settings.scheduler.enabled and settings.ai.enabled:
+    if settings.scheduler.enabled and settings.ai.enabled and secrets.chatanywhere_api_key.strip():
         mh, mm = _parse_hm(settings.ai.morning_summary_time)
         ih, im = _parse_hm(settings.ai.midday_summary_time)
         eh, em = _parse_hm(settings.ai.evening_summary_time)
@@ -182,12 +174,7 @@ async def _auto_collect_job(name: str) -> None:
     from .config import settings as current_settings
 
     result = await run_collector_once(name)
-    if result.errors and result.inserted:
-        status = "partial"
-    elif result.errors:
-        status = "failed"
-    else:
-        status = "success"
+    status = collection_outcome([result])
     analysis_started = False
     analysis_is_running = False
     if current_settings.ai.enabled and current_settings.ai.background_analysis:
@@ -205,11 +192,12 @@ async def _auto_collect_job(name: str) -> None:
             "inserted": result.inserted,
             "duplicates": result.duplicates,
             "skipped_old": result.skipped_old,
+            "skipped_undated": result.skipped_undated,
             "collection_status": status,
             "collector_errors": ([{"name": name, "errors": result.errors}] if result.errors else []),
             "sources": [{"name": name, "fetched": result.fetched, "inserted": result.inserted,
                          "duplicates": result.duplicates, "skipped_old": result.skipped_old,
-                         "errors": result.errors}],
+                         "skipped_undated": result.skipped_undated, "errors": result.errors}],
             "analysis_started": analysis_started,
             "analysis_running": analysis_is_running,
             "analysis_scope": "today-first" if analysis_started else "none",

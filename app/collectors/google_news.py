@@ -68,10 +68,17 @@ class GoogleNewsCollector(BaseCollector):
                     return await self._fetch_query(session, *query)
                 except Exception as exc:
                     logger.debug("[google_news] 查询 %r 失败: %s", query[0], exc)
-                    return []
+                    return None
 
         results = await asyncio.gather(*(fetch_one(i, query) for i, query in enumerate(queries)))
-        return [item for batch in results for item in batch]
+        failures = results.count(None)
+        if failures:
+            message = f"Google News 有 {failures}/{len(queries)} 个查询失败"
+            logger.warning(message)
+            if failures == len(queries):
+                raise RuntimeError(message)
+            self.fetch_errors = [message]
+        return [item for batch in results if batch is not None for item in batch]
 
     async def _fetch_query(
         self, session: httpx.AsyncClient, q: str, hl: str, gl: str, ceid: str
@@ -89,6 +96,8 @@ class GoogleNewsCollector(BaseCollector):
         )
         resp.raise_for_status()
         feed = feedparser.parse(resp.content)
+        if not feed.entries and not feed.version:
+            raise ValueError("Google News 未返回有效的 RSS 内容")
         out: list[dict[str, Any]] = []
         for entry in feed.entries:
             published = getattr(entry, "published", None)

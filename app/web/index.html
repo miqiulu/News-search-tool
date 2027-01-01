@@ -8,7 +8,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>汇讯 · 财经新闻雷达</title>
-<link rel="stylesheet" href="/static/style.css?v=ui-20260827-mobile-tools">
+<link rel="icon" type="image/svg+xml" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/style.css?v=ui-onboarding-1">
 </head>
 <body>
   <div class="shell">
@@ -20,22 +21,22 @@
         <span class="brand-sub">财经新闻雷达</span>
       </div>
       <div class="filters">
-        <select id="f-market" class="select">
+        <select id="f-market" aria-label="市场" class="select">
           <option value="">全部市场</option>
           <option value="HK">港股</option>
           <option value="CN">A股</option>
           <option value="US">美股</option>
         </select>
-        <select id="f-impact" class="select">
+        <select id="f-impact" aria-label="影响级别" class="select">
           <option value="">全部影响</option>
           <option value="high">高影响</option>
           <option value="medium">中影响</option>
           <option value="low">低影响</option>
         </select>
-        <input id="f-q" type="search" class="search" placeholder="搜索新闻 / 公司…">
+        <input id="f-q" type="search" class="search" aria-label="搜索标题或原始摘要" placeholder="搜索标题或原始摘要…">
       </div>
       <div class="actions">
-        <button id="btn-analyze" class="btn btn-analyze" title="抓取最新新闻并调用 AI 分析">↻ 抓取并分析</button>
+        <button id="btn-analyze" class="btn btn-analyze" disabled>↻ 抓取新闻</button>
         <span id="fetch-state" class="fetch-state" aria-live="polite"></span>
       </div>
       <div class="status" id="status" title="实时连接状态">
@@ -67,16 +68,17 @@
           </div>
         </section>
         <aside class="summary-drawer" id="summary-drawer" aria-label="每日简报">
-          <button class="summary-drawer-edge" id="summary-drawer-edge" type="button" aria-label="展开每日简报" title="展开每日简报">
+          <button class="summary-drawer-edge" id="summary-drawer-edge" aria-expanded="false" type="button" aria-label="展开每日简报" title="展开每日简报">
             <span>简报</span>
           </button>
           <div class="summary-drawer-panel">
             <div class="summary-drawer-head">
               <h2 class="panel-title"><button class="panel-toggle summary-toggle" type="button" data-collapse-target="summary-body" aria-expanded="false"><span>每日简报</span><span class="panel-chevron" aria-hidden="true">⌄</span></button></h2>
-              <button id="btn-summary" class="summary-refresh" type="button">生成/重试简报</button>
+              <button id="btn-summary" class="summary-refresh" type="button" disabled>生成简报</button>
             </div>
             <div id="summary-body" class="summary-mobile-body">
               <div id="summary-tabs" class="summary-tabs" role="tablist" aria-label="简报窗口"></div>
+              <p id="summary-note" role="status"></p>
               <div id="summary-list" class="summary-list"></div>
             </div>
           </div>
@@ -95,15 +97,16 @@
           <button class="sort-btn active" data-sort="popular">热门排序</button>
           <button class="sort-btn" data-sort="impact">影响排序</button>
           <button class="sort-btn" data-sort="recent">最近排序</button>
+          <button type="button" id="reset-filters" class="sort-btn hidden">重置筛选</button>
         </div>
         <div id="feed" class="feed"></div>
-        <div id="feed-empty" class="feed-empty hidden">暂无新闻，采集器运行中…</div>
+        <div id="feed-empty" class="feed-empty hidden" role="status"></div>
         <button id="load-more" class="load-more hidden">加载更多</button>
       </main>
 
     </div>
   </div>
 
-<script src="/static/app.js?v=ui-20260827-mobile-tools"></script>
+<script src="/static/app.js?v=ui-onboarding-1"></script>
 </body>
 </html>

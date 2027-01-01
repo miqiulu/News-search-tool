@@ -91,6 +91,7 @@ def test_all_api_operations_are_public(monkeypatch, tmp_path):
     _use_temp_db(monkeypatch, tmp_path)
     from fastapi.testclient import TestClient
     import app.main as main
+    monkeypatch.setattr(main.secrets, "access_token", "")
 
     # Constructing TestClient without the lifespan keeps this test isolated from
     # the real scheduler and background collectors.
@@ -231,7 +232,8 @@ def test_collector_accepts_recent_three_shanghai_days_and_prioritizes_today(monk
     result = asyncio.run(collector.run_once())
     assert result.fetched == 6
     assert result.inserted == 3
-    assert result.skipped_old == 3
+    assert result.skipped_old == 2
+    assert result.skipped_undated == 1
     assert collector.seen == ["今天最新", "较早新闻", "前天新闻"]
 
 
@@ -331,6 +333,7 @@ def test_background_worker_runs_batches(monkeypatch):
     import asyncio
     import app.analyzer.worker as worker
 
+    monkeypatch.setattr(worker, "background_analysis_mode", lambda: "ready")
     calls = []
 
     async def fake_batch():
@@ -590,7 +593,8 @@ def test_summary_without_ai_key_keeps_configuration_error(monkeypatch, tmp_path)
     _use_temp_db(monkeypatch, tmp_path)
     import app.analyzer.summarizer as summarizer
 
-    monkeypatch.setattr(summarizer, "create_ai_client", lambda: None)
+    monkeypatch.setattr(summarizer.settings.ai, "enabled", True)
+    monkeypatch.setattr(summarizer.secrets, "chatanywhere_api_key", "")
     result = asyncio.run(
         summarizer.generate_daily_summary(
             *api_routes._summary_windows()["daily"][:2], "daily", "昨日财经总结"

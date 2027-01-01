@@ -14,7 +14,9 @@ from fastapi import APIRouter, HTTPException, Query, Response
 from fastapi.responses import StreamingResponse
 
 from .. import db
+from ..analyzer.client import background_analysis_mode
 from ..analyzer.worker import analysis_running, start_background_analysis
+from ..collectors.base import collection_outcome
 from ..date_utils import (
     date_sql_bounds,
     day_bounds,
@@ -107,6 +109,7 @@ def admin_login(payload: AdminLoginIn, response: Response) -> dict:
 
 @router.get("/collect/status")
 def collect_status() -> dict:
+    from ..config import secrets, settings
     from ..scheduler import auto_collection_running, auto_collection_sources
 
     pending, pending_today = _pending_counts()
@@ -115,7 +118,9 @@ def collect_status() -> dict:
         "collection_running": running,
         "auto_running": auto_collection_running(),
         "auto_sources": auto_collection_sources() if auto_collection_running() else [],
-        "collection_status": "running" if running else "success",
+        "collection_status": "running" if running else "idle",
+        "analysis_mode": background_analysis_mode(),
+        "summary_configured": settings.ai.enabled and bool(secrets.chatanywhere_api_key.strip()),
         "analysis_running": analysis_running(),
         "pending": pending,
         "pending_today": pending_today,
@@ -164,6 +169,7 @@ def _collection_payload(
             "inserted": r.inserted,
             "duplicates": r.duplicates,
             "skipped_old": getattr(r, "skipped_old", 0),
+            "skipped_undated": getattr(r, "skipped_undated", 0),
             "errors": r.errors,
         }
         for r in results
@@ -173,17 +179,14 @@ def _collection_payload(
         for row in source_rows
         if row["errors"]
     ]
-    if collection_status is None and not collector_errors:
-        collection_status = "success"
-    elif collection_status is None and results and all(row["errors"] for row in source_rows):
-        collection_status = "failed"
-    elif collection_status is None:
-        collection_status = "partial"
+    if collection_status is None:
+        collection_status = collection_outcome(results)
     return {
         "fetched": sum(r.fetched for r in results),
         "inserted": sum(r.inserted for r in results),
         "duplicates": sum(r.duplicates for r in results),
         "skipped_old": sum(getattr(r, "skipped_old", 0) for r in results),
+        "skipped_undated": sum(getattr(r, "skipped_undated", 0) for r in results),
         "analysis_started": analysis_started,
         "analysis_running": analysis_running(),
         "pending": pending,
@@ -262,6 +265,7 @@ async def collect_news():
         "inserted": 0,
         "duplicates": 0,
         "skipped_old": 0,
+        "skipped_undated": 0,
         "analysis_started": False,
         "analysis_running": analysis_running(),
         "pending": pending,
@@ -286,7 +290,8 @@ async def refresh_news():
     started = start_background_analysis(today_first=True, include_failed=True) if settings.ai.background_analysis else False
     payload["analysis_started"] = started
     payload["analysis_running"] = analysis_running()
-    payload["analysis_scope"] = "today-first"
+    payload["analysis_scope"] = "today-first" if started else "none"
+    payload["analysis_mode"] = background_analysis_mode()
     return payload
 
 
@@ -379,14 +384,16 @@ def list_news(
             where.append("a.impact = ?")
             params.append(impact)
         if q:
-            where.append("(ni.title LIKE ? OR ni.summary LIKE ?)")
-            params.extend([f"%{q}%", f"%{q}%"])
+            # Readers search for literal percentages and symbols such as 10% and A_B.
+            literal = q.replace("!", "!!").replace("%", "!%").replace("_", "!_")
+            where.append("(ni.title LIKE ? ESCAPE '!' OR ni.summary LIKE ? ESCAPE '!')")
+            params.extend([f"%{literal}%", f"%{literal}%"])
 
         where_sql = ("WHERE " + " AND ".join(where)) if where else ""
         order_sql = {
-            "recent": "COALESCE(ni.published_at, ni.collected_at) DESC",
-            "impact": "CASE a.impact WHEN 'high' THEN 3 WHEN 'medium' THEN 2 WHEN 'low' THEN 1 ELSE 0 END DESC, COALESCE(ni.published_at, ni.collected_at) DESC",
-            "popular": "COALESCE((SELECT COUNT(*) FROM news_sources ns WHERE ns.news_item_id = ni.id), 1) DESC, CASE a.impact WHEN 'high' THEN 3 WHEN 'medium' THEN 2 WHEN 'low' THEN 1 ELSE 0 END DESC, COALESCE(ni.published_at, ni.collected_at) DESC",
+            "recent": "julianday(COALESCE(ni.published_at, ni.collected_at)) DESC",
+            "impact": "CASE a.impact WHEN 'high' THEN 3 WHEN 'medium' THEN 2 WHEN 'low' THEN 1 ELSE 0 END DESC, julianday(COALESCE(ni.published_at, ni.collected_at)) DESC",
+            "popular": "COALESCE((SELECT COUNT(*) FROM news_sources ns WHERE ns.news_item_id = ni.id), 1) DESC, CASE a.impact WHEN 'high' THEN 3 WHEN 'medium' THEN 2 WHEN 'low' THEN 1 ELSE 0 END DESC, julianday(COALESCE(ni.published_at, ni.collected_at)) DESC",
         }[sort]
         sql = f"""
             SELECT ni.id, s.name AS source, ni.title, ni.summary, ni.url,
@@ -399,7 +406,7 @@ def list_news(
             LEFT JOIN sources s ON s.id = ni.source_id
             LEFT JOIN analyses a ON a.news_item_id = ni.id
             {where_sql}
-            ORDER BY {order_sql}
+            ORDER BY {order_sql}, ni.id DESC
             LIMIT ? OFFSET ?
         """
         total_count = conn.execute(

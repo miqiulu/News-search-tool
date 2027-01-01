@@ -14,8 +14,8 @@ htmlcov
 .env
 .env.*
 config.yaml
-data/*.db
-data/*.db-*
+data/
 config.local.yaml
+docker-compose.override.yml
 *.log
 .DS_Store

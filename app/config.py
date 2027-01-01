@@ -121,7 +121,6 @@ class Secrets(BaseSettings):
     openrouter_api_key: str = ""
     admin_password: str = ""
     access_token: str = ""
-    access_token: str = ""
     serverchan_key: str = ""
     telegram_bot_token: str = ""
     telegram_chat_id: str = ""

@@ -27,7 +27,11 @@ def _collect() -> None:
                 print(f"[{name}] 已禁用，跳过")
                 continue
             res = await cls().run_once()
-            print(f"[{name}] fetched={res.fetched} inserted={res.inserted} dup={res.duplicates}")
+            print(
+                f"[{name}] fetched={res.fetched} inserted={res.inserted} dup={res.duplicates}"
+                f" skipped_old={res.skipped_old} skipped_undated={res.skipped_undated}"
+                f" errors={len(res.errors)}"
+            )
 
     asyncio.run(_run())
 

@@ -1,100 +1,131 @@
 # Ubuntu VPS 部署
 
-本指南适用于 Ubuntu 22.04 或 24.04。建议至少 1 vCPU、2 GB RAM 和 40 GB SSD。部署的服务会访问新闻源，并可能调用配置的 AI 服务。
+[本机启动](../README.md#在本机启动) · [操作指南](../docs/usage.md) · [容器配置](#让容器读取本地配置) · [备份](#数据与备份)
 
-## 安装 Docker
+本页面向自建服务器的维护者。只在自己电脑上看新闻的用户无需购买服务器、配置域名或运行 GitHub 部署工作流。以下示例使用 Ubuntu 22.04 或 24.04、Docker Compose、Caddy 和一台独立主机。
+
+## 安装工具
 
 ```bash
 sudo apt update
-sudo apt install -y ca-certificates curl git ufw
-curl -fsSL https://get.docker.com | sudo sh
-sudo usermod -aG docker "$USER"
+sudo apt install -y ca-certificates curl git openssl sqlite3 ufw
 ```
 
-重新登录后确认 `docker compose version` 可以运行。只对 SSH、HTTP 和 HTTPS 开放防火墙端口。
+按 [Docker 官方安装指南](https://docs.docker.com/engine/install/ubuntu/) 安装 Docker Engine 和 Compose 插件。按 [Caddy 官方安装指南](https://caddyserver.com/docs/install) 安装带系统服务的 Caddy。以下命令假定部署账号有 Docker 运行权限。Docker 用户组权限很高，仅授予可信运维账号。
 
 ```bash
-sudo ufw allow OpenSSH
-sudo ufw allow 80/tcp
-sudo ufw allow 443/tcp
-sudo ufw enable
+docker version
+docker compose version
+caddy version
+sqlite3 --version
 ```
+
+放行实际使用的 SSH 端口及 TCP 80、443。如果 SSH 使用自定义端口，先确认防火墙允许该端口，再启用防火墙，避免断开远程管理。也要检查云平台防火墙。应用只绑定本机 `127.0.0.1:8000`，无需对外开放 8000。
 
 ## 首次部署
 
-公开仓库的代码可以通过 HTTPS 克隆。
+以下命令适用于新的空目录。已有实例先[备份](#数据与备份)，再看[手动更新](#手动更新)。
 
 ```bash
 sudo mkdir -p /opt/news-tool
-sudo chown "$USER":"$USER" /opt/news-tool
+sudo chown "$USER":"$(id -gn)" /opt/news-tool
 git clone https://github.com/miqiulu/News-search-tool.git /opt/news-tool
 cd /opt/news-tool
-cp .env.example .env
+test -e .env || cp .env.example .env
+chmod 600 .env
 openssl rand -hex 32
 ```
 
-把 `openssl` 输出的随机值保存为 `.env` 中的 `ACCESS_TOKEN`，并按需配置 `CHATANYWHERE_API_KEY` 和备用模型密钥。不要把 `.env` 上传到 GitHub。
+将随机输出保存在服务器 `.env` 的 `ACCESS_TOKEN` 字段中，不要将它粘贴到公开帖子或日志中。若已有令牌，请保留原值，除非计划轮换。私密入口限制页面和 API，健康检查除外。`ADMIN_PASSWORD` 不能保护写操作。入口获准的所有访客都能触发采集、分析和简报生成。不要向不受信任的人开放付费实例。
 
-此项目的 `ACCESS_TOKEN` 会限制整个页面和 API，只有健康检查保持开放。`ADMIN_PASSWORD` 目前不会保护写操作。公网部署请经由 HTTPS 访问，并妥善保管私密入口令。
+默认镜像启用定时采集。首次可保持模型密钥为空，确认采集正常后再决定是否开启付费分析。新闻与模型输入可能被发送给外部服务商。详见[联网与费用](../docs/usage.md#控制联网和费用)。
 
-构建并启动。
+## 让容器读取本地配置
+
+默认镜像从 `config.example.yaml` 构建 `/app/config.yaml`，Compose 只挂载 `./data`。若要使用自己的 `config.yaml`，请在项目根目录执行以下命令。
+
+```bash
+test -e config.yaml || cp config.example.yaml config.yaml
+test -e docker-compose.override.yml || cp deploy/compose.config.example.yaml docker-compose.override.yml
+docker compose config --quiet
+```
+
+PowerShell 下可用以下命令。
+
+```powershell
+if (!(Test-Path config.yaml)) { Copy-Item config.example.yaml config.yaml }
+if (!(Test-Path docker-compose.override.yml)) { Copy-Item deploy/compose.config.example.yaml docker-compose.override.yml }
+docker compose config --quiet
+```
+
+Compose 自动合并同目录的覆盖文件。已有自定义覆盖文件时，手动合入[模板中的只读挂载](compose.config.example.yaml)，保留其他设置。挂载要求宿主机文件已存在。配置改动后运行 `docker compose up -d --build --force-recreate`。`docker compose config --quiet` 只验证配置结构，省略 `--quiet` 可能显示解析后的凭据。
+
+## 启动与验证
 
 ```bash
 docker compose up -d --build
 docker compose ps
-docker compose logs -f --tail=100
+curl -fsS http://127.0.0.1:8000/api/health
 ```
 
-Compose 只将应用端口绑定到 VPS 的 `127.0.0.1:8000`。不要直接把应用端口暴露到公网。
+确认服务为 `healthy`，健康检查应返回 `{"status":"ok"}`。若启动失败，查看 `docker compose logs --tail=100`。健康检查只验证应用可响应。通过私密入口进入后，在同一浏览器访问 `/api/collect/status`，核对 `auto_running` 与 `auto_sources`，再检查网页是否有实际新闻。设置 `scheduler.enabled: false` 时，`auto_running` 应为 `false`。
 
 ## HTTPS
 
-推荐使用 Caddy 反向代理。把域名 A 记录指向 VPS，再配置 `/etc/caddy/Caddyfile`。
+将域名解析到 VPS。把站点段加入 `/etc/caddy/Caddyfile`，将 `news.example.com` 替换成自己的域名，保留其他站点。
 
-```text
-你的域名 {
+```caddyfile
+news.example.com {
     reverse_proxy 127.0.0.1:8000
 }
 ```
 
-保存后运行 `sudo systemctl reload caddy`。Caddy 会自动申请和续期 TLS 证书。
+```bash
+sudo caddy validate --config /etc/caddy/Caddyfile
+sudo systemctl reload caddy
+```
 
-首次打开时访问 `https://你的域名/access/<ACCESS_TOKEN>`，服务会设置安全 cookie 并重定向到首页。后续操作继续使用 HTTPS。
+首次访问 `https://news.example.com/access/<ACCESS_TOKEN>`，将占位符替换为真实值。浏览器会保存访问 Cookie 并跳转到首页。后续使用普通 HTTPS 地址。私密入口可能出现在历史记录或访问日志中，不要公开分享。需要撤销访问时轮换 `ACCESS_TOKEN` 并重新创建容器。
 
 ## 数据与备份
 
-SQLite 文件保存在 `/opt/news-tool/data/news.db`。容器重建不会删除绑定卷中的数据。可以用 SQLite 在线备份命令创建一致性副本。
+数据库位于 `/opt/news-tool/data/news.db`。宿主机目录在重建容器时保留。服务启动可能迁移数据库并清理过期新闻。升级前可用 SQLite 的在线备份命令创建副本。下面在登录用户的主目录创建备份，请使用可读写该数据库及其目录的运维账号。
 
 ```bash
-mkdir -p /opt/backups
-sqlite3 /opt/news-tool/data/news.db ".backup '/opt/backups/news-$(date +%F).db'"
+umask 077
+mkdir -p "$HOME/news-tool-backups"
+backup="$HOME/news-tool-backups/news-$(date +%Y%m%d-%H%M%S).db"
+dbfile=/opt/news-tool/data/news.db
+test -s "$dbfile" &&
+  sqlite3 -bail "$dbfile" ".backup '$backup'" &&
+  sqlite3 -bail "$backup" 'PRAGMA quick_check;'
 ```
 
-定期将备份复制到独立存储。不要把线上数据库或备份放进公开仓库。
+检查最后一行返回 `ok`。若账号没有读取权限，使用具备权限的运维账号执行。另行私密备份 `.env`、`config.yaml` 和覆盖文件。定期复制到独立存储。需要恢复时先停服务，保留现有数据目录和 WAL 文件，再在空目录验证备份。
 
-## GitHub Actions 手动部署
+## 手动更新
 
-仓库的 `Deploy News Tool` 工作流只响应手动触发，不会因推送到 `main` 自动连接服务器。它会在服务器工作目录执行 `git reset --hard origin/main`，然后重建 Docker 服务。服务器工作区中不要保存未提交的代码改动。
-
-在 GitHub 仓库设置中创建名为 `production` 的 Environment。建议为该环境配置 required reviewers，然后把以下值作为 **Environment secrets** 添加到 `production`。
-
-- `VPS_HOST` — VPS 主机名或 IP
-- `VPS_USER` — SSH 用户
-- `VPS_SSH_KEY` — 专用部署私钥
-- `VPS_SSH_PORT` — SSH 端口，可选，默认 `22`
-- `VPS_APP_DIR` — 服务器上的项目目录，例如 `/opt/news-tool`
-
-确认 `main` 上 CI 通过后，手动运行 `Deploy News Tool` 并选择 `main` 分支。GitHub Actions 只负责把代码更新部署到 VPS。应用的 `.env` 和数据库仍只保存在服务器上。
-
-## 本地更新
-
-也可以 SSH 到服务器手动更新。
+确认工作树干净、备份可读并检查目标版本的 CI。使用 Git 克隆安装的实例可以通过 SSH 更新。
 
 ```bash
 cd /opt/news-tool
+git status --short
 git pull --ff-only
 docker compose up -d --build --remove-orphans
 docker compose ps
+curl -fsS http://127.0.0.1:8000/api/health
 ```
 
-GitHub Actions 部署、HTTPS 配置或数据备份问题可先查看容器日志和 `docker compose ps`。提交公开 issue 前请移除访问令牌、API key、主机地址和日志中的敏感字段。
+## GitHub Actions 手动部署
+
+可选的 [Deploy News Tool](../.github/workflows/deploy.yml) 只响应手动触发。普通推送和 CI 均不会连接 VPS。维护自己的副本时，在自己的 GitHub 仓库设置中创建 `production` 环境，按需设置审批者，再添加以下环境机密（Environment secrets）。
+
+| 名称 | 用途 |
+| --- | --- |
+| `VPS_HOST` | 主机名或 IP |
+| `VPS_USER` | 有 Docker 和项目目录权限的 SSH 用户 |
+| `VPS_SSH_KEY` | 专用部署私钥 |
+| `VPS_SSH_PORT` | 可选，默认 22 |
+| `VPS_APP_DIR` | 服务器项目目录，如 `/opt/news-tool` |
+
+工作流会在服务器上执行 `git reset --hard origin/main`，覆盖跟踪文件的本地修改。它取执行时的最新 `origin/main`，不会锁定触发页面选择的其他提交。确认服务器的 `origin`、备份和最新 CI 后，在 **Actions → Deploy News Tool → Run workflow** 选择 `main`。工作流最后运行 `docker compose ps`，仍应按[启动与验证](#启动与验证)检查实际健康状态和页面。

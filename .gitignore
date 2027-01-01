@@ -3,6 +3,7 @@
 !.env.example
 config.yaml
 config.local.yaml
+docker-compose.override.yml
 
 # Python environments and generated files
 .venv/
@@ -23,8 +24,7 @@ coverage.xml
 htmlcov/
 
 # Local databases, logs, and operating-system metadata
-data/*.db
-data/*.db-*
+data/
 *.sqlite
 *.sqlite3
 *.sqlite-*

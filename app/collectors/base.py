@@ -7,7 +7,7 @@
         "url": str | None,          # 规范化 URL
         "source_url": str | None,   # 原始 URL
         "author": str | None,
-        "published_at": str | None, # ISO8601 UTC（可缺省，缺省用采集时间）
+        "published_at": str | None, # ISO8601 UTC，无法验证时间时跳过
         "language": "zh" | "en",
         "market_tags": list[str],   # ['HK','CN','US'] 启发式
         "raw": dict | None,
@@ -50,6 +50,18 @@ class CollectResult:
     duplicates: int = 0
     skipped_old: int = 0
     errors: list[str] = field(default_factory=list)
+    skipped_undated: int = 0
+
+
+def collection_outcome(results: list[CollectResult]) -> str:
+    """Use the same result for scheduled and manual collection, including duplicates."""
+    if not results:
+        return "disabled"
+    if not any(item.errors for item in results):
+        return "success"
+    if all(item.errors and not item.fetched for item in results):
+        return "failed"
+    return "partial"
 
 
 def normalize_title(title: str) -> str:
@@ -83,6 +95,7 @@ class BaseCollector(ABC):
     # ----- 公共抓取流程 -----
 
     async def run_once(self) -> CollectResult:
+        self.fetch_errors: list[str] = []
         result = CollectResult(name=self.name)
 
         if time.time() < self._backoff_until:
@@ -92,6 +105,7 @@ class BaseCollector(ABC):
         try:
             async with httpx.AsyncClient(timeout=self.timeout) as session:
                 items = await self.fetch(session)
+            result.errors.extend(self.fetch_errors)
         except Exception as exc:  # 网络/解析错误统一兜底
             result.errors.append(str(exc))
             logger.warning("[%s] 抓取失败: %s", self.name, exc)
@@ -113,19 +127,16 @@ class BaseCollector(ABC):
         accepted: list[dict[str, Any]] = []
         for item in items:
             raw_published = item.get("published_at")
-            if not raw_published:
-                item_time = now
-            else:
-                try:
-                    item_time = dt.datetime.fromisoformat(
-                        str(raw_published).replace("Z", "+00:00")
-                    )
-                    if item_time.tzinfo is None:
-                        item_time = item_time.replace(tzinfo=dt.timezone.utc)
-                    item_time = item_time.astimezone(local_tz())
-                except (TypeError, ValueError):
-                    result.skipped_old += 1
-                    continue
+            # A publication date is required to enforce the recent-news window.
+            # Record missing/invalid times separately from dated but stale stories.
+            try:
+                item_time = dt.datetime.fromisoformat(str(raw_published or "").replace("Z", "+00:00"))
+                if item_time.tzinfo is None:
+                    item_time = item_time.replace(tzinfo=dt.timezone.utc)
+                item_time = item_time.astimezone(local_tz())
+            except (ValueError, OverflowError):
+                result.skipped_undated += 1
+                continue
             if not (window_start <= item_time < window_end):
                 result.skipped_old += 1
                 continue

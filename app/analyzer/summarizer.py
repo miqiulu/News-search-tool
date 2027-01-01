@@ -8,7 +8,7 @@ import datetime as dt
 import json
 import logging
 from .. import db
-from ..config import settings
+from ..config import secrets, settings
 from ..date_utils import local_now, utc_sql
 from .client import create_ai_client, create_fallback_client, format_provider_error
 
@@ -55,7 +55,9 @@ def _fetch_grouped(conn, start: str, end: str) -> dict[str, list[dict]]:
              AND datetime(COALESCE(n.published_at, n.collected_at)) >= datetime(?)
              AND datetime(COALESCE(n.published_at, n.collected_at)) < datetime(?)
              AND a.industry IS NOT NULL
-           ORDER BY a.impact, COALESCE(n.published_at, n.collected_at) DESC
+           ORDER BY CASE a.impact WHEN 'high' THEN 3 WHEN 'medium' THEN 2
+                                  WHEN 'low' THEN 1 ELSE 0 END DESC,
+                    julianday(COALESCE(n.published_at, n.collected_at)) DESC
            LIMIT 300""",
         (start, end),
     ).fetchall()
@@ -131,19 +133,15 @@ async def generate_daily_summary(
         start = utc_sql(period_start)
         end = utc_sql(period_end)
         _set_run(conn, kind, start, end, group_name, "generating")
-        client = create_ai_client()
-        if client is None:
-            logger.warning("未配置 CHATANYWHERE_API_KEY，跳过日报生成")
-            _set_run(conn, kind, start, end, group_name, "failed", "未配置 CHATANYWHERE_API_KEY")
+        if not settings.ai.enabled or not secrets.chatanywhere_api_key.strip():
+            error = "AI 分析已关闭" if not settings.ai.enabled else "未配置 CHATANYWHERE_API_KEY"
+            logger.warning("%s，跳过日报生成", error)
+            _set_run(conn, kind, start, end, group_name, "failed", error)
             return None
-        fallback_client = create_fallback_client()
-        active_model = settings.ai.model
         grouped = _fetch_grouped(conn, start, end)
         if not grouped:
             logger.info("无已分析新闻，跳过日报")
             _set_run(conn, kind, start, end, group_name, "failed", "没有可用的已分析新闻")
-            if client is not None:
-                await client.close()
             return None
 
         # 组装给模型的输入
@@ -166,16 +164,19 @@ async def generate_daily_summary(
             {"role": "system", "content": SUMMARIZER_PROMPT},
             {"role": "user", "content": user_content},
         ]
-        content = ""
-        primary_error: Exception | None = None
+        client = create_ai_client()
+        if client is None:
+            _set_run(conn, kind, start, end, group_name, "failed", "未配置 CHATANYWHERE_API_KEY")
+            return None
+        active_model = settings.ai.model
+        fallback_client = None
         try:
-            if client is not None:
-                content = await _complete_summary(client, active_model, messages)
-                if not content:
-                    raise RuntimeError("ChatAnyWhere 返回内容为空")
+            content = await _complete_summary(client, active_model, messages)
+            if not content:
+                raise RuntimeError("ChatAnyWhere 返回内容为空")
         except Exception as exc:
-            primary_error = exc
-            logger.warning("主 AI 日报请求失败，切换 OpenRouter fallback: %s", exc)
+            logger.warning("主 AI 日报请求失败: %s", exc)
+            fallback_client = create_fallback_client()
             if fallback_client is None:
                 _set_run(conn, kind, start, end, group_name, "failed", format_provider_error(exc))
                 return None
@@ -188,14 +189,10 @@ async def generate_daily_summary(
                     raise RuntimeError("OpenRouter 返回内容为空")
             except Exception as fallback_exc:
                 logger.error("OpenRouter 日报调用失败: %s", fallback_exc)
-                error = format_provider_error(fallback_exc)
-                if primary_error and not error:
-                    error = format_provider_error(primary_error)
-                _set_run(conn, kind, start, end, group_name, "failed", error)
+                _set_run(conn, kind, start, end, group_name, "failed", format_provider_error(fallback_exc))
                 return None
         finally:
-            if client is not None:
-                await client.close()
+            await client.close()
             if fallback_client is not None:
                 await fallback_client.close()
 

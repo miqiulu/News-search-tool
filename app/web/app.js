@@ -27,10 +27,10 @@
     industry: null,
     windowStart: null,
     windowEnd: null,
-    offset: 0,
-    hasMore: true,
-    feedItems: new Map(),
-    feedOrder: [],
+    visibleLimit: 50,
+    analysisMode: null,
+    summaryConfigured: false,
+    generating: false,
     feedRequestSeq: 0,
     summaryKind: null,
   };
@@ -109,19 +109,22 @@
         </div>`;
     } else if (n.analysis_status === "failed") {
       analysisHtml = `<div class="analysis"><p class="ai-summary ai-failed">分析失败：${esc(n.analysis_error || "等待重试")}</p></div>`;
-    } else if (!a) {
-      analysisHtml = `<div class="analysis"><p class="ai-summary ai-pending">AI 分析中…</p></div>`;
+    } else if (!a && state.analysisMode === "ready") {
+      analysisHtml = `<div class="analysis"><p class="ai-summary ai-pending">${n.analysis_status === "queued" ? "已排队分析" : "待分析"}</p></div>`;
     }
 
     return `
       <article class="card impact-${impCls[a?.impact] || ""}" data-news-id="${esc(id)}">
-        <h3 class="card-title"><a href="${esc(n.url) || "#"}" target="_blank" rel="noopener">${highlightTitle(n.title, a)}</a></h3>
+        <h3 class="card-title">${n.url
+          ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">${highlightTitle(n.title, a)}</a>`
+          : highlightTitle(n.title, a)}</h3>
         ${n.summary ? `<p class="card-summary">${esc(n.summary)}</p>` : ""}
         <div class="card-meta">
           ${impact}${sentiment}${ind}
           <span class="time">${fmtTime(n.published_at)}</span>
           ${markets}
           ${n.source ? `<span class="source">${esc(n.source)}</span>` : ""}
+          ${n.source_count > 1 ? `<span class="source">${n.source_count} 个来源</span>` : ""}
         </div>
         ${analysisHtml}
       </article>`;
@@ -156,95 +159,60 @@
     if (Math.abs(delta) > 1) window.scrollBy(0, delta);
   }
 
-  function mergeFeedItems(items) {
-    const incomingIds = new Set();
-    for (const item of items) {
-      incomingIds.add(String(item.id));
-      const id = String(item.id);
-      if (!state.feedItems.has(id)) state.feedOrder.unshift(id);
-      state.feedItems.set(id, item);
-    }
-    return incomingIds;
+  function hasFilters() {
+    return Boolean(state.market || state.impact || state.q || state.industry ||
+      state.windowStart || state.date !== todayISO());
   }
 
-  async function loadFeed({ reset = false } = {}) {
-    if (reset) {
-      state.offset = 0;
-      state.hasMore = true;
-      state.feedItems.clear();
-      state.feedOrder = [];
-      $("#feed").innerHTML = "";
-    }
-    if (!state.hasMore) return;
+  async function loadFeed({ reset = false, background = false } = {}) {
+    if (reset) state.visibleLimit = 50;
     const requestSeq = ++state.feedRequestSeq;
-    const params = feedParams(50, state.offset);
-
+    const more = $("#load-more");
+    more.disabled = true;
+    $("#reset-filters").classList.toggle("hidden", !hasFilters());
+    if (reset) {
+      $("#feed").replaceChildren();
+      $("#feed-empty").classList.add("hidden");
+      more.classList.add("hidden");
+    }
     try {
-      const r = await fetch(`/api/news?${params}`);
-      const data = await r.json();
-      if (requestSeq !== state.feedRequestSeq) return;
-      const items = data.items || [];
-      mergeFeedItems(items);
-      const html = items.map(renderCard).join("");
-      $("#feed").insertAdjacentHTML("beforeend", html);
-      state.offset += items.length;
-      state.hasMore = items.length >= 50;
-      $("#load-more").classList.toggle("hidden", !state.hasMore);
-      $("#feed-empty").classList.toggle("hidden", items.length > 0 || state.offset > 0);
+      // A new article or an impact score can move cards across page boundaries.
+      // Re-read the visible range in server order instead of appending duplicates.
+      const items = [];
+      let total = 0;
+      do {
+        const limit = Math.min(200, state.visibleLimit - items.length);
+        const r = await fetch(`/api/news?${feedParams(limit, items.length)}`);
+        if (!r.ok) throw new Error("加载失败");
+        const data = await r.json();
+        if (requestSeq !== state.feedRequestSeq) return;
+        total = data.total;
+        items.push(...data.items);
+        if (data.items.length < limit) break;
+      } while (items.length < Math.min(total, state.visibleLimit));
+      const anchor = reset ? null : captureFeedAnchor();
+      const unique = new Map(items.map((n) => [n.id, n]));
+      $("#feed").innerHTML = [...unique.values()].map(renderCard).join("");
+      more.classList.toggle("hidden", unique.size >= total);
+      const empty = $("#feed-empty");
+      empty.textContent = hasFilters()
+        ? "没有符合条件的新闻。可重置筛选，或在日历中选择有数字的日期。"
+        : "今天暂无新闻。可点击顶部抓取按钮，或在日历中选择有数字的日期。";
+      empty.classList.toggle("hidden", unique.size > 0);
+      restoreFeedAnchor(anchor);
     } catch (e) {
+      if (requestSeq !== state.feedRequestSeq || background) return;
       $("#feed-empty").textContent = "加载失败，请刷新重试";
       $("#feed-empty").classList.remove("hidden");
+    } finally {
+      if (requestSeq === state.feedRequestSeq) more.disabled = false;
     }
   }
 
-  async function refreshFeedIncremental(newsIds = []) {
-    const anchor = captureFeedAnchor();
-    const requestSeq = ++state.feedRequestSeq;
-    try {
-      const r = await fetch(`/api/news?${feedParams(50, 0)}`);
-      if (!r.ok) return;
-      const data = await r.json();
-      if (requestSeq !== state.feedRequestSeq) return;
-      const items = data.items || [];
-      const incomingIds = mergeFeedItems(items);
-      const feed = $("#feed");
-      const existing = new Set([...feed.querySelectorAll(".card[data-news-id]")]
-        .map((card) => card.dataset.newsId));
-      for (const item of items) {
-        const id = String(item.id);
-        const card = [...feed.querySelectorAll(".card[data-news-id]")]
-          .find((node) => node.dataset.newsId === id);
-        if (card) card.outerHTML = renderCard(item);
-      }
-      const newItems = items.filter((item) => !existing.has(String(item.id)));
-      for (let i = newItems.length - 1; i >= 0; i -= 1) {
-        feed.insertAdjacentHTML("afterbegin", renderCard(newItems[i]));
-      }
-      const firstPageIds = new Set(items.map((item) => String(item.id)));
-      const visibleIds = new Set([...feed.querySelectorAll(".card[data-news-id]")]
-        .map((card) => card.dataset.newsId));
-      const detailItems = await Promise.all([...new Set(newsIds.map(String))]
-        .filter((id) => visibleIds.has(id) && !firstPageIds.has(id))
-        .map(async (id) => {
-          try {
-            const detail = await fetch(`/api/news/${encodeURIComponent(id)}`);
-            return detail.ok ? await detail.json() : null;
-          } catch (e) { return null; }
-        }));
-      for (const item of detailItems.filter(Boolean)) {
-        const id = String(item.id);
-        state.feedItems.set(id, item);
-        const card = [...feed.querySelectorAll(".card[data-news-id]")]
-          .find((node) => node.dataset.newsId === id);
-        if (card) card.outerHTML = renderCard(item);
-      }
-      if (!items.length && !state.feedOrder.length) $("#feed-empty").classList.remove("hidden");
-      else $("#feed-empty").classList.add("hidden");
-      // Keep the pagination cursor for already loaded pages; background updates
-      // must not make the user's current list jump or lose older items.
-      void incomingIds;
-      restoreFeedAnchor(anchor);
-    } catch (e) { /* background refresh is best effort */ }
+  let feedTimer;
+  function refreshFeed() {
+    clearTimeout(feedTimer);
+    feedTimer = setTimeout(() => loadFeed({ background: true }), 150);
   }
 
   /* ---------- 行业 ---------- */
@@ -256,10 +224,10 @@
       const data = await r.json();
       const ul = $("#industry-list");
       ul.innerHTML = (data.items || []).map((x) =>
-        `<li class="industry-item${((!state.industry && x.name === "全部") || state.industry === x.name) ? " active" : ""}"
+        `<li><button type="button" class="industry-item${((!state.industry && x.name === "全部") || state.industry === x.name) ? " active" : ""}"
              data-ind="${esc(x.name)}">
            <span>${esc(x.name)}</span><span class="industry-cnt">${x.count}</span>
-         </li>`).join("");
+         </button></li>`).join("");
     } catch (e) { /* 忽略 */ }
   }
 
@@ -421,23 +389,39 @@
     el.className = `fetch-state ${kind}`.trim();
   }
 
+  const kindLabels = { daily: "昨日总结", intraday: "午间总结", evening: "晚间总结" };
+
+  function updateSummaryAction() {
+    const btn = $("#btn-summary");
+    btn.disabled = state.generating || !state.summaryConfigured || !state.summaryKind;
+    btn.textContent = state.generating ? "生成中…" : "生成" + (kindLabels[state.summaryKind] || "简报");
+    $("#summary-note").textContent = state.summaryConfigured
+      ? "仅生成所选栏目的当前时段，独立于日历和筛选。调用模型可能收费。"
+      : state.analysisMode === "disabled" ? "AI 已关闭，仍可阅读已有简报。"
+      : "生成简报需要在 .env 配置 CHATANYWHERE_API_KEY 并重启服务。";
+  }
+
+  let summaryRequest = 0;
   async function loadSummaries() {
+    const seq = ++summaryRequest;
     try {
       const r = await fetch("/api/summaries?limit=8");
       if (!r.ok) throw new Error("简报加载失败");
       const data = await r.json();
+      if (seq !== summaryRequest) return;
       const items = data.items || [];
       const itemMap = new Map(items.map((item) => [summaryKey(item), item]));
       const runs = data.runs || [];
       const kinds = ["daily", "intraday", "evening"];
-      const kindLabels = { daily: "昨日总结", intraday: "午间总结", evening: "晚间总结" };
+
       const latestByKind = new Map();
       for (const run of runs) {
         if (!latestByKind.has(run.kind)) latestByKind.set(run.kind, run);
       }
-      if (!state.summaryKind || !latestByKind.has(state.summaryKind)) {
-        state.summaryKind = ["evening", "intraday", "daily"].find((kind) => latestByKind.has(kind)) || "evening";
+      if (!state.summaryKind) {
+        state.summaryKind = ["evening", "intraday", "daily"].find((kind) => latestByKind.has(kind)) || "daily";
       }
+      updateSummaryAction();
       $("#summary-tabs").innerHTML = kinds.map((kind) => {
         const run = latestByKind.get(kind);
         const status = run ? ` · ${summaryStatusLabel(run.status)}` : "";
@@ -452,7 +436,7 @@
         const periodStart = run.period_start_local || run.period_start || summary?.period_start_local || summary?.period_start || "";
         const periodEnd = run.period_end_local || run.period_end || summary?.period_end_local || summary?.period_end || "";
         const updated = run.updated_at_local || run.updated_at || summary?.created_at_local || summary?.created_at || "";
-        const retry = run.status === "failed"
+        const retry = run.status === "failed" && state.summaryConfigured && !state.generating
           ? `<button type="button" class="summary-retry" data-kind="${esc(run.kind)}" title="重试${esc(run.group_name || "简报")}">重试</button>`
           : "";
         const content = run.status === "generating"
@@ -470,31 +454,48 @@
         html = `<div class="summary-empty-state"><div class="summary-empty-icon">◌</div><strong>${esc(kindLabels[state.summaryKind])}</strong><span>这个时间窗口还没有生成简报</span></div>`;
       }
       $("#summary-list").innerHTML = html;
-    } catch (e) { /* 忽略 */ }
-  }
-
-  async function loadCollectionStatus() {
-    setFetchState("后台自动抓取中…", "running");
-    try {
-      const r = await fetch("/api/collect/status");
-      if (!r.ok) throw new Error("采集失败");
-      const data = await r.json();
-      if (data.auto_running || data.collection_running) {
-        setFetchState("后台自动抓取中…", "running");
-      } else if (data.collection_status === "failed") {
-        setFetchState("自动抓取失败", "failed");
-      } else {
-        setFetchState("自动任务正常，等待下一轮", "success");
-      }
     } catch (e) {
-      setFetchState("自动任务状态读取失败", "failed");
+      if (seq === summaryRequest) $("#summary-list").textContent = "简报加载失败，请刷新重试";
     }
   }
 
-  async function adminFetch(url, options = {}) {
-    // Kept as a small compatibility wrapper for existing call sites. All
-    // operations are public in the current deployment and never prompt.
-    return fetch(url, options);
+  const modeLabels = { missing_key: "未配置 AI", disabled: "AI 已关闭", manual: "后台分析已关闭" };
+
+  function showCollection(data) {
+    const mode = modeLabels[data.analysis_mode || state.analysisMode];
+    const suffix = mode ? ` · ${mode}` : (data.analysis_started ? " · 已提交分析" : "");
+    const prefix = data.source ? `${data.source} · ` : "";
+    const count = `新增 ${data.inserted || 0} 条`;
+    if (data.collection_status === "failed") {
+      setFetchState(`${prefix}抓取失败，请查看服务日志`, "failed");
+    } else if (data.collection_status === "disabled") {
+      setFetchState("未启用新闻源" + suffix);
+    } else if (data.collection_status === "partial") {
+      setFetchState(`${prefix}部分抓取失败，${count}${suffix}`, "failed");
+    } else {
+      setFetchState(prefix + count + suffix, "success");
+    }
+  }
+
+  async function loadCollectionStatus() {
+    try {
+      const r = await fetch("/api/collect/status");
+      if (!r.ok) throw new Error("状态读取失败");
+      const data = await r.json();
+      state.analysisMode = data.analysis_mode;
+      state.summaryConfigured = data.summary_configured;
+      const analyze = state.analysisMode === "ready";
+      const btn = $("#btn-analyze");
+      btn.textContent = analyze ? "↻ 抓取并分析" : "↻ 抓取新闻";
+      btn.title = analyze ? "访问新闻源并处理待分析新闻，可能产生模型费用" : "从已启用的新闻源抓取新闻";
+      btn.disabled = false;
+      const status = data.auto_running ? "自动采集已开启" :
+        data.collection_running ? "正在抓取" : "自动采集未开启";
+      const mode = modeLabels[state.analysisMode];
+      setFetchState(mode ? `${status} · ${mode}` : status);
+    } catch (e) {
+      setFetchState("状态读取失败，请刷新重试", "failed");
+    }
   }
 
   /* ---------- SSE 实时流 ---------- */
@@ -502,31 +503,17 @@
     const es = new EventSource("/api/events");
     es.onopen = () => { setStatus(true); };
     es.onerror = () => { setStatus(false); };
-    es.addEventListener("news", () => { loadCalendar(); refreshFeedIncremental(); loadIndustries(); loadHot(); });
-    es.addEventListener("analysis", (event) => {
-      let data = {};
-      try { data = JSON.parse(event.data || "{}"); } catch (e) { /* 忽略格式异常 */ }
-      refreshFeedIncremental(data.news_ids || []);
+    es.addEventListener("news", () => { loadCalendar(); refreshFeed(); loadIndustries(); loadHot(); });
+    es.addEventListener("analysis", () => {
+      refreshFeed();
       loadIndustries(); loadHot(); loadSummaries();
     });
     es.addEventListener("summary", () => { loadSummaries(); });
     es.addEventListener("collection", (event) => {
       let data = {};
       try { data = JSON.parse(event.data || "{}"); } catch (e) { /* 忽略格式异常 */ }
-      if (data.collection_status === "failed") {
-        setFetchState("自动抓取失败", "failed");
-      } else if (data.collection_status === "partial") {
-        const filteredText = data.skipped_old ? `，过滤旧闻 ${data.skipped_old} 条` : "";
-        setFetchState(`部分抓取失败，新增 ${data.inserted || 0} 条${filteredText}`, "failed");
-      } else {
-        const analysisText = data.analysis_running ? "，后台分析中" : "";
-        const filteredText = data.skipped_old ? `，过滤旧闻 ${data.skipped_old} 条` : "";
-        setFetchState(`自动抓取完成，新增 ${data.inserted || 0} 条${filteredText}${analysisText}`, "success");
-      }
-      loadCalendar();
-      refreshFeedIncremental();
-      loadIndustries();
-      loadHot();
+      showCollection(data);
+      loadCalendar(); refreshFeed(); loadIndustries(); loadHot();
     });
   }
   function setStatus(live) {
@@ -539,8 +526,10 @@
   /* ---------- 事件绑定 ---------- */
   $("#f-market").addEventListener("change", (e) => {
     state.market = e.target.value;
+    state.industry = null;
     state.windowStart = null;
     state.windowEnd = null;
+    loadHot();
     loadCalendar();
     loadFeed({ reset: true });
     loadIndustries();
@@ -590,14 +579,25 @@
     state.month = shiftMonth(state.month, 1);
     loadCalendar();
   });
-  document.querySelectorAll(".sort-btn").forEach((btn) => {
+  document.querySelectorAll("button[data-sort]").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.sort = btn.dataset.sort;
-      document.querySelectorAll(".sort-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      document.querySelectorAll("button[data-sort]").forEach((b) => b.classList.toggle("active", b === btn));
       loadFeed({ reset: true });
     });
   });
-  $("#load-more").addEventListener("click", () => loadFeed());
+  $("#load-more").addEventListener("click", () => {
+    state.visibleLimit += 50;
+    loadFeed();
+  });
+  $("#reset-filters").addEventListener("click", () => {
+    clearTimeout(qTimer);
+    state.market = $("#f-market").value = "";
+    state.impact = $("#f-impact").value = "";
+    state.q = $("#f-q").value = "";
+    state.industry = null;
+    selectDate(todayISO());
+  });
 
   /* ---------- 手动触发 AI 分析 ---------- */
   $("#btn-analyze").addEventListener("click", async () => {
@@ -605,66 +605,48 @@
     if (btn.disabled) return;
     btn.disabled = true;
     const old = btn.textContent;
-    btn.textContent = "抓取并分析中…";
+    btn.textContent = "抓取中…";
+    setFetchState("正在访问新闻源", "running");
     try {
-      const r = await adminFetch("/api/refresh", { method: "POST" });
+      const r = await fetch("/api/refresh", { method: "POST" });
       if (!r.ok) throw new Error("刷新失败");
       const data = await r.json();
       state.windowStart = null;
       state.windowEnd = null;
       await Promise.all([loadCalendar(), loadFeed({ reset: true }), loadIndustries(), loadHot()]);
-      if (data.collection_status === "failed") {
-        btn.textContent = `抓取失败（${(data.collector_errors || []).length} 个来源）`;
-      } else if (data.collection_status === "partial") {
-        btn.textContent = `部分失败：已抓取 ${data.inserted || 0} 条${data.skipped_old ? `，过滤旧闻 ${data.skipped_old} 条` : ""}`;
-      } else if (data.analysis_started || data.analysis_running) {
-        btn.textContent = `已抓取 ${data.inserted || 0} 条，今日新闻后台分析中`;
-      } else {
-        btn.textContent = `已抓取 ${data.inserted || 0} 条`;
-      }
-      setFetchState("分析已启动", "running");
-      setTimeout(() => { btn.textContent = old; }, 3000);
+      showCollection(data);
     } catch (e) {
-      btn.textContent = "失败，请重试";
-      setTimeout(() => { btn.textContent = old; }, 3000);
+      setFetchState("抓取失败，请重试", "failed");
     } finally {
+      btn.textContent = old;
       btn.disabled = false;
     }
   });
 
-  $("#btn-summary").addEventListener("click", async () => {
-    const btn = $("#btn-summary");
-    if (btn.disabled) return;
-    btn.disabled = true;
-    const old = btn.textContent;
-    btn.textContent = "生成中…";
+  async function generateBrief(kind) {
+    if (!state.summaryConfigured || !kind || state.generating) return;
+    state.generating = true;
+    updateSummaryAction();
+    const retry = $(".summary-retry");
+    if (retry) retry.disabled = true;
+    let failed = false;
     try {
-      const r = await adminFetch("/api/summaries/generate", { method: "POST" });
-      if (!r.ok) throw new Error("简报生成失败");
-      const data = await r.json();
-      await loadSummaries();
-      const failed = (data.items || []).filter((x) => x.status === "failed").length;
-      btn.textContent = failed ? `${failed} 个窗口失败` : "简报已更新";
+      const r = await fetch(`/api/summaries/generate?kind=${encodeURIComponent(kind)}`, { method: "POST" });
+      if (!r.ok) failed = true;
     } catch (e) {
-      btn.textContent = "生成失败";
+      failed = true;
     } finally {
-      setTimeout(() => { btn.textContent = old; btn.disabled = false; }, 3000);
-    }
-  });
-
-  $("#summary-list").addEventListener("click", async (e) => {
-    const retry = e.target.closest(".summary-retry");
-    if (!retry || retry.disabled) return;
-    retry.disabled = true;
-    retry.textContent = "生成中…";
-    try {
-      const r = await adminFetch(`/api/summaries/generate?kind=${encodeURIComponent(retry.dataset.kind)}`, { method: "POST" });
-      if (!r.ok) throw new Error("简报生成失败");
+      state.generating = false;
       await loadSummaries();
-    } catch (error) {
-      retry.disabled = false;
-      retry.textContent = "重试失败";
+      updateSummaryAction();
+      if (failed) $("#summary-note").textContent = "未能确认生成结果，请先刷新查看。";
     }
+  }
+
+  $("#btn-summary").addEventListener("click", () => generateBrief(state.summaryKind));
+  $("#summary-list").addEventListener("click", (e) => {
+    const retry = e.target.closest(".summary-retry");
+    if (retry) generateBrief(retry.dataset.kind);
   });
 
   $("#summary-tabs").addEventListener("click", (e) => {
@@ -674,33 +656,54 @@
     loadSummaries();
   });
 
-  $("#summary-drawer-edge").addEventListener("click", () => {
-    $("#summary-drawer").classList.toggle("open");
-  });
+  const compact = window.matchMedia("(max-width: 700px)");
+  const wide = window.matchMedia("(min-width: 1101px)");
+  const drawer = $("#summary-drawer");
+  const edge = $("#summary-drawer-edge");
 
-  document.querySelectorAll(".panel-toggle[data-collapse-target]").forEach((toggle) => {
+  function setDrawer(open) {
+    drawer.classList.toggle("open", open);
+    edge.setAttribute("aria-expanded", String(open));
+    edge.title = open ? "收起每日简报" : "展开每日简报";
+    edge.setAttribute("aria-label", edge.title);
+    $(".summary-toggle").setAttribute("aria-expanded", String(open));
+    $(".summary-drawer-panel").inert = wide.matches && !open;
+  }
+
+  function updatePanels() {
+    setDrawer(!wide.matches && !compact.matches);
+    document.querySelectorAll(".collapsible-panel").forEach((panel) => {
+      panel.classList.remove("is-open", "is-closed");
+      panel.querySelector(".panel-toggle").setAttribute("aria-expanded", String(!compact.matches));
+    });
+  }
+  compact.addEventListener("change", updatePanels);
+  wide.addEventListener("change", updatePanels);
+  updatePanels();
+
+  edge.addEventListener("click", () => setDrawer(!drawer.classList.contains("open")));
+  $(".summary-toggle").addEventListener("click", () => setDrawer(!drawer.classList.contains("open")));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && wide.matches && drawer.classList.contains("open")) {
+      setDrawer(false);
+      edge.focus();
+    }
+  });
+  document.querySelectorAll(".collapsible-panel .panel-toggle").forEach((toggle) => {
     toggle.addEventListener("click", () => {
-      const target = document.getElementById(toggle.dataset.collapseTarget);
-      if (!target) return;
-      const summaryDrawer = toggle.closest(".summary-drawer");
-      const owner = toggle.closest(".collapsible-panel");
-      if (summaryDrawer) {
-        const open = !summaryDrawer.classList.contains("open");
-        summaryDrawer.classList.toggle("open", open);
-        toggle.setAttribute("aria-expanded", String(open));
-      } else if (owner) {
-        const open = !owner.classList.contains("is-open");
-        owner.classList.toggle("is-open", open);
-        toggle.setAttribute("aria-expanded", String(open));
-      }
+      const panel = toggle.closest(".collapsible-panel");
+      const open = toggle.getAttribute("aria-expanded") !== "true";
+      panel.classList.toggle("is-open", open);
+      panel.classList.toggle("is-closed", !open);
+      toggle.setAttribute("aria-expanded", String(open));
     });
   });
 
   /* ---------- 启动 ---------- */
   (async function init() {
+    await loadCollectionStatus();
     await Promise.all([loadCalendar(), loadFeed(), loadIndustries(), loadHot(), loadSummaries()]);
     connectEvents();
-    loadCollectionStatus();
     // SSE 是主通道；短轮询作为断线或外部写入时的兜底，时间线仍按 published_at 聚合。
     setInterval(() => { loadHot(); }, 30_000);
     setInterval(() => { loadSummaries(); }, 5 * 60_000);

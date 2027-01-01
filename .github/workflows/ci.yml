@@ -16,8 +16,12 @@ concurrency:
 
 jobs:
   tests:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     steps:
       - name: Check out source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -27,7 +31,9 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: requirements-dev.txt
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
 
       - name: Install development dependencies
         run: python -m pip install -r requirements-dev.txt
@@ -40,3 +46,25 @@ jobs:
 
       - name: Run tests
         run: python -m pytest tests/ -q
+
+      - name: Check the desktop and mobile dashboard
+        if: runner.os == 'Linux'
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps --only-shell chromium
+          python -m pytest tests/browser_smoke.py -q
+
+      - name: Build and open the service with automatic jobs off
+        if: runner.os == 'Linux'
+        run: |
+          cp .env.example .env
+          docker compose config --quiet
+          cp deploy/compose.config.example.yaml docker-compose.override.yml
+          printf 'scheduler:\n  enabled: false\nai:\n  enabled: false\n' > config.yaml
+          trap 'docker compose down' EXIT
+          docker compose up --build --detach --wait --wait-timeout 120
+          curl -fsS http://127.0.0.1:8000/ | grep -q '汇讯'
+          curl -fsS http://127.0.0.1:8000/api/collect/status | python -c '
+          import json, sys
+          status = json.load(sys.stdin)
+          assert not status["auto_running"] and status["analysis_mode"] == "disabled", status'

@@ -6,6 +6,6 @@ openai>=1.0
 ftfy>=6.2
 pydantic>=2.8
 pydantic-settings>=2.5
-apscheduler>=3.10
+apscheduler>=3.10,<4
 pyyaml>=6.0
 python-dotenv>=1.0
